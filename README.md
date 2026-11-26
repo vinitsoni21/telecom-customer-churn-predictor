@@ -1,3 +1,14 @@
+## Live Demo
+
+- [Live Application](https://telecom-customer-churn-predictor-dd4i.onrender.com/)
+- [Swagger API Documentation](https://telecom-customer-churn-predictor-dd4i.onrender.com/docs)
+
+The application is deployed on Render using Docker.
+The frontend and FastAPI backend are served through
+a single web service.
+
+Note: The free Render instance may take 50 seconds
+or more to respond after inactivity.
 # Telecom Customer Churn Predictor
 
 A telecom retention team has time to contact only some customers. This prototype scores a customer's account details for churn, meaning the customer leaves the service. The score could help prioritize a call. Whether a call actually improves retention would require a separate experiment.
