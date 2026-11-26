@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telecom Churn Predictor</title>
+<style>
+* { box-sizing: border-box; }
+:root { color-scheme: light; --ink:#14243a; --muted:#596b80; --line:#dce4ed; --blue:#245bd7; }
+body { margin:0; font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:#f3f6fa; }
+.shell { max-width:1040px; margin:auto; padding:36px 24px 24px; }
+header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding-bottom:28px; border-bottom:1px solid var(--line); }
+.brand { display:flex; gap:12px; align-items:center; font-weight:750; letter-spacing:-.4px; }
+.logo { width:42px;height:42px;background:var(--blue);border-radius:12px;display:grid;place-items:center;color:white; }
+.tag { font-size:12px; color:#40516a; background:#e9eef6; border-radius:30px; padding:5px 12px; font-weight:600; }
+.eyebrow { color:var(--blue); font-size:12px; font-weight:750; letter-spacing:1.5px; text-transform:uppercase; margin:0 0 8px; }
+h1 { font-size:clamp(30px,5vw,46px); line-height:1.1; letter-spacing:-1.7px; margin:0 0 12px; }
+.intro { padding:36px 0 28px; }
+.intro p:last-child { color:var(--muted); max-width:620px; margin:0; }
+.grid { display:grid; grid-template-columns:1.15fr 1fr; gap:20px; align-items:stretch; }
+.card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:26px; box-shadow:0 5px 22px #162b4510; }
+h2 { font-size:20px; margin:0 0 5px; letter-spacing:-.4px; }
+.sub { font-size:14px; color:var(--muted); margin:0 0 24px; }
+.fields { display:grid;grid-template-columns:1fr 1fr;gap:18px 14px; }
+label { display:block; font-size:13px; font-weight:650; margin-bottom:6px; }
+input,select { width:100%; height:46px; border:1px solid #c9d5e3; background:#fff; border-radius:9px; padding:0 11px; color:var(--ink); font:inherit; font-size:14px; }
+input:focus,select:focus { outline:2px solid #94b4ff; outline-offset:2px; }
+button { font:inherit; font-weight:650; cursor:pointer; border-radius:10px; padding:12px 16px; }
+.primary { width:100%; border:0; color:#fff; background:var(--blue); margin-top:24px; }
+.primary:hover { background:#194ab8; }.primary:disabled { opacity:.6; cursor:wait; }
+.secondary { border:0; background:transparent; color:var(--muted); font-size:13px; display:block; margin:7px auto 0; }
+.result { display:flex;flex-direction:column;min-height:340px; }
+.empty { margin:auto; text-align:center; color:var(--muted); max-width:250px; padding:20px 0; }
+.empty svg { color:#8ea4c4; margin-bottom:12px; }
+.empty strong { display:block; color:var(--ink); margin-bottom:4px; }
+.output { --risk:#216b49; --tint:#e9f6ee; text-align:center; margin:auto 0; }
+.output.high { --risk:#b43832; --tint:#fff0ed; }
+.gauge { position:relative; width:156px; height:156px; margin:4px auto 15px; display:grid; place-items:center; }
+.gauge svg { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.gauge circle { fill:none; stroke-width:10; }
+#arc { stroke:var(--risk); stroke-linecap:round; transition:stroke-dasharray .45s ease; }
+#percent { font-size:36px; font-weight:750; letter-spacing:-1.8px; line-height:1.1; }
+.small { font-size:12px; color:var(--muted); }
+.risk-label { display:inline-block; border-radius:30px; padding:5px 12px; background:var(--tint); color:var(--risk); font-weight:700; font-size:13px; }
+#recommendation { color:var(--muted); font-size:14px; margin:12px 0 0; }
+.error { color:#9d2525; background:#fff1ef; border-radius:8px; padding:10px; font-size:13px; margin:14px 0 0; overflow-wrap:anywhere; }
+[hidden] { display:none !important; }
+footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--muted); font-size:12px; padding:23px 0; }
+a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+@media(max-width:700px){.grid{grid-template-columns:1fr}.shell{padding:20px 16px}.card{padding:20px}.tag{display:none}.intro{padding:28px 0 22px}}
+@media(max-width:370px){.fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#arc{transition:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><div class="brand"><span class="logo"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 4 3 5-7"/></svg></span> Retention Analytics</div><span class="tag">Machine learning / FastAPI</span></header>
+<section class="intro"><p class="eyebrow">Customer intelligence</p><h1>Telecom churn predictor</h1><p>Estimate the likelihood that a customer will leave, using their tenure, monthly charges and service information.</p></section>
+<div class="grid">
+<section class="card"><h2>Customer details</h2><p class="sub">Enter the customer's current subscription information.</p>
+<form id="customerForm">
+<div class="fields">
+<div><label for="tenure">Tenure (months)</label><input id="tenure" type="number" min="0" step="1" value="12" required></div>
+<div><label for="charges">Monthly charges ($)</label><input id="charges" type="number" min="0.01" step="0.01" value="75.50" required></div>
+<div><label for="contract">Contract type</label><select id="contract"><option>Month-to-month</option><option>One year</option><option>Two year</option></select></div>
+<div><label for="internet">Internet service</label><select id="internet"><option>DSL</option><option selected>Fiber optic</option><option>No</option></select></div>
+</div>
+<button type="submit" class="primary" id="predictButton">Predict churn risk</button>
+<button type="reset" class="secondary">Reset form</button>
+<p class="error" id="error" role="alert" hidden></p>
+</form></section>
+<section class="card result"><h2>Prediction result</h2><p class="sub">Model-estimated probability of churn</p>
+<div id="empty" class="empty"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M4 12h4l2-4 4 8 2-4h4"/></svg><strong>No prediction yet</strong>Submit the customer details to see their estimated churn risk.</div>
+<div id="output" class="output" aria-live="polite" hidden>
+<div class="gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" stroke="#e5ebf2"/><circle id="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg><div><div id="percent"></div><div class="small">Churn probability</div></div></div>
+<div id="riskLabel" class="risk-label"></div><p id="recommendation"></p></div>
+</section></div>
+<footer><span>Model output is an estimate, not a guarantee of customer behavior.</span><a href="/docs">API documentation ↗</a></footer>
+</main>
+<script>
+const form = document.getElementById('customerForm');
+const button = document.getElementById('predictButton');
+const error = document.getElementById('error');
+const output = document.getElementById('output');
+const empty = document.getElementById('empty');
+let activeRequest = null;
+function clearResult() { output.hidden = true; empty.hidden = false; error.hidden = true; }
+function cancelRequest() {
+    if (activeRequest) activeRequest.abort();
+    activeRequest = null;
+    button.disabled = false;
+    button.textContent = 'Predict churn risk';
+    clearResult();
+}
+form.addEventListener('reset', cancelRequest);
+form.addEventListener('input', cancelRequest);
+form.addEventListener('submit', async (event) => {
+    event.preventDefault(); // Do not reload the page.
+    clearResult();
+    const request = new AbortController();
+    if (activeRequest) activeRequest.abort();
+    activeRequest = request;
+    button.disabled = true;
+    button.textContent = 'Predicting…';
+
+    // Match the field names and types in FastAPI's Customer class.
+    const customer = {
+        tenure: Number(document.getElementById('tenure').value),
+        MonthlyCharges: Number(document.getElementById('charges').value),
+        Contract: document.getElementById('contract').value,
+        InternetService: document.getElementById('internet').value
+    };
+    try {
+        const response = await fetch('/predict', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(customer),
+            signal: request.signal
+        });
+        if (!response.ok) {
+            const details = await response.json().catch(() => ({}));
+            const message = Array.isArray(details.detail)
+                ? details.detail.map(item => `${item.loc.at(-1)}: ${item.msg}`).join('; ')
+                : (typeof details.detail === 'string' ? details.detail : `Prediction failed (HTTP ${response.status}).`);
+            throw new Error(message);
+        }
+        const result = await response.json();
+        if (activeRequest !== request) return;
+        const probability = result.churn_probability * 100;
+        if (!Number.isFinite(probability) || probability < 0 || probability > 100 || typeof result.predicted_churn !== 'boolean') throw new Error('Unexpected prediction response.');
+        const highRisk = result.predicted_churn;
+        document.getElementById('percent').textContent = `${probability.toFixed(2)}%`;
+        document.getElementById('arc').setAttribute('stroke-dasharray', `${probability} ${100 - probability}`);
+        output.classList.toggle('high', highRisk);
+        document.getElementById('riskLabel').textContent = highRisk ? 'Predicted to churn' : 'Predicted to stay';
+        document.getElementById('recommendation').textContent = highRisk
+            ? 'Consider this customer for retention outreach.'
+            : 'The model predicts this customer is more likely to stay.';
+        empty.hidden = true;
+        output.hidden = false;
+    } catch (err) {
+        if (activeRequest !== request || err.name === 'AbortError') return;
+        error.textContent = err.message || 'Could not connect to the prediction API.';
+        error.hidden = false;
+    } finally {
+        if (activeRequest === request) {
+            activeRequest = null;
+            button.disabled = false;
+            button.textContent = 'Predict churn risk';
+        }
+    }
+});
+</script>
+</body>
+</html>
